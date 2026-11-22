@@ -1,0 +1,27 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agy-statusline",
+  "displayName": "AGY StatusLine",
+  "version": "1.0.0",
+  "description": "Custom Antigravity CLI (agy) bottom status line showing active model, remaining quota with reset countdown, context usage bar, git branch, and agent state.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "han3sui",
+    "url": "https://github.com/han3sui"
+  },
+  "homepage": "https://github.com/han3sui/agy-statusline",
+  "repository": "https://github.com/han3sui/agy-statusline",
+  "license": "MIT",
+  "keywords": [
+    "antigravity",
+    "agy",
+    "statusline",
+    "quota",
+    "cli"
+  ],
+  "suggestedPrompts": [
+    "启用并配置 agy-statusline 底部状态栏",
+    "调整 agy-statusline 状态栏样式或显示字段",
+    "排查 agy-statusline 状态栏显示问题"
+  ]
+}
