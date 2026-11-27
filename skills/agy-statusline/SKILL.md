@@ -46,7 +46,7 @@ Supported flags for `setup.mjs`:
 - **Line 1**: Agent state (`agent_state`), model & effort (`model`), execution mode (`cycle_mode`), Vim mode (`vim.mode`), workspace folder + Git branch (`workspace` / `vcs`), and `plan_tier`.
 - **Line 2**:
   - **Context (`context_window`)**: 10-segment bar (`█ ▓ ▒ ░ ·`) + percentage + `(used/window)`; cyan `<60%`, yellow `60-84%`, red `>=85%`.
-  - **Quota (`quota`)**: Filters out `disabled` buckets, sorts by lowest `remaining_fraction` first, shows remaining percentage/amount + reset countdown (`reset_in_seconds` or `reset_time`); green `>50%`, yellow `21-50%`, red `<=20%`. Single-bucket view includes a 6-segment bar.
+  - **Quota (`quota`)**: Filters out `disabled` buckets, matches buckets to the active `model` group (Gemini vs. third-party `3p`/Claude/GPT, falling back to all buckets if none match), orders short-window quotas (`5h`/hourly) before `daily` and `weekly` (tie-breaking by lowest `remaining_fraction`), shows remaining percentage/amount + reset countdown (`reset_in_seconds` or `reset_time`); green `>50%`, yellow `21-50%`, red `<=20%`. Single-bucket view includes a 6-segment bar.
   - **Optional extras** (shown only when active/non-zero): `cost.total_usd`, `subagents`, `task_count` (`bg:`), `artifact_count` (`art:`), and `sandbox.enabled`.
 
 ## Verification After Edits

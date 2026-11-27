@@ -182,6 +182,8 @@ function shortenBucketName(key) {
     "gemini-5h": "Gem-5h",
     "gemini-pro": "GemPro",
     "gemini-flash": "Flash",
+    "3p-weekly": "3p-W",
+    "3p-5h": "3p-5h",
     "claude-weekly": "Claude-W",
     "claude-5h": "Claude-5h",
     claude: "Claude",
@@ -198,9 +200,58 @@ function shortenBucketName(key) {
     .slice(0, 12);
 }
 
-function formatQuota(quotaObj, maxBuckets = 2, compact = false) {
+function getBucketGroup(key) {
+  const k = String(key || "").toLowerCase();
+  if (k.includes("gemini")) return "gemini";
+  if (
+    k.startsWith("3p") ||
+    k.includes("3p-") ||
+    k.includes("3p_") ||
+    k.includes("claude") ||
+    k.includes("gpt") ||
+    k.includes("openai") ||
+    k.includes("anthropic")
+  ) {
+    return "3p";
+  }
+  return "other";
+}
+
+function getBucketWindowRank(key) {
+  const k = String(key || "").toLowerCase();
+  if (/(?:^|[-_])(5h|\d+h|hour|hourly|short|session)(?:$|[-_])/.test(k)) return 0;
+  if (/(?:^|[-_])(1d|daily|day)(?:$|[-_])/.test(k)) return 1;
+  if (/(?:^|[-_])(7d|weekly|week)(?:$|[-_])/.test(k)) return 2;
+  return 3;
+}
+
+function filterEntriesByModel(entries, model) {
+  const text = `${model?.id || ""} ${model?.display_name || ""}`.toLowerCase().trim();
+  if (!text) return entries;
+
+  if (text.includes("gemini")) {
+    const matched = entries.filter((e) => getBucketGroup(e.key) === "gemini");
+    return matched.length > 0 ? matched : entries;
+  }
+
+  if (text.includes("claude")) {
+    const exact = entries.filter((e) => e.key.toLowerCase().includes("claude"));
+    if (exact.length > 0) return exact;
+  } else if (text.includes("gpt") || text.includes("openai")) {
+    const exact = entries.filter((e) => {
+      const k = e.key.toLowerCase();
+      return k.includes("gpt") || k.includes("openai");
+    });
+    if (exact.length > 0) return exact;
+  }
+
+  const thirdParty = entries.filter((e) => getBucketGroup(e.key) === "3p");
+  return thirdParty.length > 0 ? thirdParty : entries;
+}
+
+function formatQuota(quotaObj, maxBuckets = 2, compact = false, model = null) {
   if (!quotaObj || typeof quotaObj !== "object") return "";
-  const entries = Object.entries(quotaObj)
+  const allEntries = Object.entries(quotaObj)
     .filter(([, v]) => v && typeof v === "object" && !v.disabled)
     .map(([key, v]) => {
       const hasFrac =
@@ -230,9 +281,15 @@ function formatQuota(quotaObj, maxBuckets = 2, compact = false) {
       return { key, frac, amount, resetSec };
     });
 
-  if (entries.length === 0) return "";
+  if (allEntries.length === 0) return "";
 
-  entries.sort((a, b) => (a.frac ?? 1) - (b.frac ?? 1));
+  const entries = filterEntriesByModel(allEntries, model);
+
+  entries.sort((a, b) => {
+    const rankDiff = getBucketWindowRank(a.key) - getBucketWindowRank(b.key);
+    if (rankDiff !== 0) return rankDiff;
+    return (a.frac ?? 1) - (b.frac ?? 1);
+  });
 
   const shown = entries.slice(0, maxBuckets);
   const hiddenCount = entries.length - shown.length;
@@ -352,7 +409,7 @@ function main() {
   // Line 2: Context | Quota | Optional Cost / Tasks / Subagents / Sandbox
   const line2Parts = [formatContext(data.context_window, isNarrow)];
 
-  const quotaStr = formatQuota(data.quota, isNarrow ? 1 : 2, isNarrow);
+  const quotaStr = formatQuota(data.quota, isNarrow ? 1 : 2, isNarrow, data.model);
   if (quotaStr) line2Parts.push(quotaStr);
 
   const extras = [];
