@@ -336,22 +336,37 @@ function formatContext(ctx, compact = false) {
   if (!ctx || typeof ctx !== "object") {
     return `${FG.gray}Ctx --${R}`;
   }
-  const pct =
-    typeof ctx.used_percentage === "number" && Number.isFinite(ctx.used_percentage)
-      ? ctx.used_percentage
+  const windowSize =
+    typeof ctx.context_window_size === "number" && ctx.context_window_size > 0
+      ? ctx.context_window_size
       : 0;
+  const hasCurrentUsage =
+    ctx.current_usage && typeof ctx.current_usage.input_tokens === "number";
+  const usedTokens = hasCurrentUsage
+    ? ctx.current_usage.input_tokens +
+      (ctx.current_usage.cache_read_input_tokens || 0) +
+      (ctx.current_usage.cache_creation_input_tokens || 0)
+    : null;
+
+  let pct = 0;
+  if (usedTokens !== null && windowSize > 0) {
+    pct = (usedTokens / windowSize) * 100;
+  } else if (
+    typeof ctx.used_percentage === "number" &&
+    Number.isFinite(ctx.used_percentage)
+  ) {
+    pct = ctx.used_percentage;
+  }
+  pct = Math.max(0, Math.min(100, pct));
+
   const pctStr = pct < 10 && pct > 0 ? pct.toFixed(1) : Math.round(pct);
   const { bar, color } = renderBar(pct, compact ? 6 : 10, false);
 
   let detail = "";
-  if (!compact && ctx.context_window_size > 0) {
-    const usedTokens =
-      ctx.current_usage && typeof ctx.current_usage.input_tokens === "number"
-        ? ctx.current_usage.input_tokens +
-          (ctx.current_usage.cache_read_input_tokens || 0) +
-          (ctx.current_usage.cache_creation_input_tokens || 0)
-        : Math.round((pct / 100) * ctx.context_window_size);
-    detail = ` ${FG.gray}(${formatTokens(usedTokens)}/${formatTokens(ctx.context_window_size)})${R}`;
+  if (!compact && windowSize > 0) {
+    const displayUsed =
+      usedTokens !== null ? usedTokens : Math.round((pct / 100) * windowSize);
+    detail = ` ${FG.gray}(${formatTokens(displayUsed)}/${formatTokens(windowSize)})${R}`;
   }
 
   return `${FG.gray}Ctx ${R}${bar} ${color}${B}${pctStr}%${R}${detail}`;
